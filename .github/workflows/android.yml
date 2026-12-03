@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# 发布 Release 需要写仓库内容（仅 release-apk 任务用到，test 任务不受影响）
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -38,3 +42,113 @@ jobs:
         with:
           name: test-reports
           path: app/build/reports/tests/
+
+  # 云端打包并发布到 GitHub Releases：只在 push 到 main 或手动触发时跑，PR 不跑。
+  # 手机上打开仓库的 Releases 页面就能下载 APK 直接安装，不用电脑。
+  release-apk:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Read versionName
+        id: version
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "打包版本：$VERSION"
+
+      # 配置了签名 Secrets 就解码出临时 keystore 打 release 包；
+      # 没配置就优雅降级打 debug 包（照常发布，只是签名与已装版本不同，见 Release 说明）。
+      # keystore 只落在 runner 的临时目录里，绝不进仓库。
+      - name: Prepare signing keystore
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "已配置签名密钥：将打正式签名的 release 包"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "未配置签名密钥：将打 debug 包降级发布"
+          fi
+
+      - name: Build release APK (signed)
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          RELEASE_STORE_FILE: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --stacktrace
+
+      - name: Build debug APK (no signing secrets)
+        if: steps.signing.outputs.signed != 'true'
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "dist/xiaodian-zhangben-v${{ steps.version.outputs.version }}.apk"
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk "dist/xiaodian-zhangben-v${{ steps.version.outputs.version }}-debug.apk"
+          fi
+          ls -la dist
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaodian-zhangben-v${{ steps.version.outputs.version }}
+          path: dist/*.apk
+
+      - name: Write release notes
+        run: |
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            cat > release-notes.md <<'EOF'
+          ## 小店账本 v__VERSION__
+
+          正式签名包，手机上下载 APK 点安装即可**直接覆盖更新**，数据保留。
+
+          安装：手机浏览器打开本页 → 点下方 APK 文件下载 → 点开安装（若系统询问，允许浏览器安装未知应用）。
+          EOF
+          else
+            cat > release-notes.md <<'EOF'
+          ## 小店账本 v__VERSION__（debug 包）
+
+          ⚠️ **未配置签名密钥**：此包与已装版本签名不同，**不能直接覆盖安装**。
+
+          首次安装请按顺序来（账不会丢）：
+          1. 先在 App 内做一次备份（设置 → 备份与恢复，最好用加密备份并记住密码）
+          2. 卸载旧版
+          3. 安装这个 APK
+          4. 打开 App，在备份与恢复里导入刚才的备份
+
+          管理员把签名密钥配进仓库 Secrets（KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD）后，
+          以后发布的就都是正式签名包，可以直接覆盖更新，不用再走这一遍。配置方法见仓库 README 的「手机直接更新（不用电脑）」一节。
+          EOF
+          fi
+          sed -i "s/__VERSION__/${{ steps.version.outputs.version }}/g" release-notes.md
+          cat release-notes.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: 小店账本 v${{ steps.version.outputs.version }}
+          body_path: release-notes.md
+          files: dist/*.apk
