@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -105,7 +106,7 @@ fun UpdatePromptHost(viewModel: UpdateViewModel) {
         },
         dismissButton = {
             // 三个选择都要明着给用户：稍后（24 小时后再提醒）/ 忽略此版本（永不再弹这个版本）
-            androidx.compose.foundation.layout.Row {
+            Row {
                 TextButton(onClick = { viewModel.onLater() }) { Text("稍后") }
                 TextButton(onClick = { viewModel.onIgnore() }) { Text("忽略此版本") }
             }
