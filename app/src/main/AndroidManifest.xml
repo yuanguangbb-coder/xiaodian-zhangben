@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 联网仅用于检查新版本（读 GitHub Releases 的公开版本信息），不上传任何账本数据 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 下载完新版 APK 后拉起系统安装器时需要 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:name=".LedgerApplication"
         android:allowBackup="true"

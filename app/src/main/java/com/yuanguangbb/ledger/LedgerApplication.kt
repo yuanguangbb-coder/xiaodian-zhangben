@@ -6,6 +6,8 @@ import com.yuanguangbb.ledger.data.backup.BackupManager
 import com.yuanguangbb.ledger.data.db.AppDatabase
 import com.yuanguangbb.ledger.data.repository.LedgerRepository
 import com.yuanguangbb.ledger.data.settings.AppSettings
+import com.yuanguangbb.ledger.data.update.ApkDownloader
+import com.yuanguangbb.ledger.data.update.UpdateChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +22,8 @@ class LedgerApplication : Application() {
     val repository by lazy { LedgerRepository(database.dao()) }
     val settings by lazy { AppSettings(this) }
     val backupManager by lazy { BackupManager(this, repository, settings) }
+    val updateChecker by lazy { UpdateChecker() }
+    val apkDownloader by lazy { ApkDownloader(this) }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

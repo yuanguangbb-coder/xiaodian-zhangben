@@ -12,6 +12,7 @@ import com.yuanguangbb.ledger.ui.products.ProductsViewModel
 import com.yuanguangbb.ledger.ui.records.RecordsViewModel
 import com.yuanguangbb.ledger.ui.report.ReportViewModel
 import com.yuanguangbb.ledger.ui.settings.SettingsViewModel
+import com.yuanguangbb.ledger.ui.update.UpdateViewModel
 
 private fun CreationExtras.ledgerApp(): LedgerApplication =
     this[APPLICATION_KEY] as LedgerApplication
@@ -25,6 +26,7 @@ object AppViewModelProvider {
         initializer { ProductsViewModel(ledgerApp().repository) }
         initializer { DebtsViewModel(ledgerApp().repository) }
         initializer { ReportViewModel(ledgerApp().repository) }
+        initializer { UpdateViewModel(ledgerApp().settings, ledgerApp().updateChecker) }
         initializer {
             SettingsViewModel(
                 repository = ledgerApp().repository,

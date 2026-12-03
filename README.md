@@ -3,7 +3,7 @@
 给县城个体户、小卖部、烟酒店用的记账小工具：记一笔、看利润、估个大概的税、盯住压货和卖得快的货、管赊账、看报表、发报表。
 Kotlin + Jetpack Compose + Room，单模块，MVVM，全离线，数据只存在手机上。
 
-当前版本：**0.9.0**（versionCode 12，数据库 v5）
+当前版本：**0.10.0**（versionCode 13，数据库 v5）
 
 | 首页 | 账单 | 深色模式 |
 |---|---|---|
@@ -26,7 +26,8 @@ Kotlin + Jetpack Compose + Room，单模块，MVVM，全离线，数据只存在
   - 税务规则（每月免税额、税率、季度起征点）
   - 回收站、备份与恢复
   - 应用锁：4~6 位数字，冷启动校验，退后台超过 30 秒回来重新锁；连错 5 次锁 30 秒，**计数落盘，杀进程也绕不过**
-  - 关于：版本、上次崩溃记录（应用锁只防熟人随手翻，不是系统级加密）
+  - 关于：版本、检查更新、上次崩溃记录（应用锁只防熟人随手翻，不是系统级加密）
+- **更新提醒**：打开 App 时静默检查 GitHub Releases 有没有新版，有就弹窗提醒（立即更新 / 稍后 / 忽略此版本），**更不更新由用户决定，从不强制、从不自动下载**；点「稍后」24 小时内不再弹，点「忽略此版本」同一版本永不再弹；设置 → 关于里可手动检查、可关自动检查
 - **备份**
   - CSV：账单 + 赊账，导入可选「跳过重复」或「全部导入」
   - ZIP：CSV + `receipts/` 里的单据照片，换机能带图
@@ -71,7 +72,13 @@ python scripts/verify_migrations.py
 
 ## 手机直接更新（不用电脑）
 
-代码合并进 `main` 后，GitHub Actions 会在云端自动打包，并把 APK 发布到仓库的
+0.10.0 起 App 自己会提醒更新：冷启动静默查一次 GitHub Releases，有新版就弹窗，
+点「立即更新」直接在 App 里下载并拉起安装器（通知栏看进度），和市面 App 一样的流程；
+不想更就点「稍后」或「忽略此版本」，不会自动下载安装。
+**隐私**：检查更新只发一个 GET 请求读公开的最新版本号，不带任何账本数据和设备标识；
+除此之外 App 仍然全离线。手动入口在 设置 → 关于 → 检查更新，自动检查可在同一页关掉。
+
+也可以继续走浏览器路线：代码合并进 `main` 后，GitHub Actions 会在云端自动打包，并把 APK 发布到仓库的
 [Releases](https://github.com/yuanguangbb-coder/xiaodian-zhangben/releases) 页面，全程不用电脑：
 
 1. 代码合并后，等 Actions 的 `android` 工作流跑完（几分钟，绿勾即完成）
@@ -113,15 +120,15 @@ app/src/main/java/com/example/ledger/
 │   ├── repository/    数据统一入口
 │   ├── backup/        CSV / ZIP 备份恢复、自动备份、导入去重
 │   └── settings/      SharedPreferences：税务规则、应用锁（SHA-256 加盐 + 失败计数）、自动备份
-├── domain/            Money、Period、product、report、backup(CSV)、tax、lock
-├── ui/                home / records / add / products / debts / report / settings / lock / common / theme
+├── domain/            Money、Period、product、report、backup(CSV)、tax、lock、update（版本比较/提醒决策）
+├── ui/                home / records / add / products / debts / report / settings / lock / update / common / theme
 ├── navigation/        底部 5 个 Tab + 记一笔（带编辑 id）+ 报表
 └── LedgerApplication.kt / MainActivity.kt
 ```
 
 ## 工程化
 
-- **单元测试** 68 个：Money、ProductAnalyzer、ProductInsight、CsvLedger、BackupCrypto、ReportMath、ReportDocument、TaxEstimator、ThresholdMonitor
+- **单元测试** 80 个：Money、ProductAnalyzer、ProductInsight、CsvLedger、BackupCrypto、ReportMath、ReportDocument、AppUpdate（版本比较/Release 解析/提醒决策）、TaxEstimator、ThresholdMonitor
 - **迁移校验**：`scripts/verify_migrations.py` 读 `app/schemas/*.json`（Room 导出），在 SQLite 里跑整条迁移链并比对列定义/索引，不需要手机
 - **CI**：`.github/workflows/android.yml` 跑单测 + 迁移校验 + 组包；push 到 `main` 后另有 `release-apk` 任务云端打包并发布 APK 到 Releases（见上节）
 - **Lint**：`./gradlew :app:lintDebug`，当前只剩一条 `ObsoleteSdkInt` 提示
