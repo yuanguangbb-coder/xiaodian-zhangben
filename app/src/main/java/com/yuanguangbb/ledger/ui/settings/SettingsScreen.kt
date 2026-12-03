@@ -53,6 +53,9 @@ import com.yuanguangbb.ledger.data.db.AccountEntity
 import com.yuanguangbb.ledger.data.db.CategoryEntity
 import com.yuanguangbb.ledger.domain.formatCents
 import com.yuanguangbb.ledger.ui.AppViewModelProvider
+import com.yuanguangbb.ledger.ui.update.UpdatePromptHost
+import com.yuanguangbb.ledger.ui.update.UpdateViewModel
+import com.yuanguangbb.ledger.ui.update.appVersionName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -83,6 +86,7 @@ private fun yuanTextToCents(text: String): Long? =
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    updateViewModel: UpdateViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     var section by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -93,6 +97,15 @@ fun SettingsScreen(
         if (text != null) {
             snackbarHostState.showSnackbar(text)
             viewModel.consumeMessage()
+        }
+    }
+
+    val updateMessage by updateViewModel.manualMessage.collectAsStateWithLifecycle()
+    LaunchedEffect(updateMessage) {
+        val text = updateMessage
+        if (text != null) {
+            snackbarHostState.showSnackbar(text)
+            updateViewModel.consumeManualMessage()
         }
     }
 
@@ -142,10 +155,13 @@ fun SettingsScreen(
                         onImport = { skipDuplicates -> pendingImportSkip = skipDuplicates; importLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/zip", "application/octet-stream", "text/*")) },
                     )
                     SettingsSection.LOCK -> LockSection(viewModel)
-                    SettingsSection.ABOUT -> AboutSection()
+                    SettingsSection.ABOUT -> AboutSection(updateViewModel)
                 }
             }
         }
+
+        // 手动检查发现新版时，和冷启动自动提醒用同一个弹窗
+        UpdatePromptHost(updateViewModel)
 
         SnackbarHost(
             hostState = snackbarHostState,
@@ -827,8 +843,11 @@ private fun PinDialog(
 }
 
 @Composable
-private fun AboutSection() {
+private fun AboutSection(updateViewModel: UpdateViewModel) {
     val context = LocalContext.current
+    val currentVersion = remember { context.appVersionName() }
+    val checking by updateViewModel.checking.collectAsStateWithLifecycle()
+    val autoCheck by updateViewModel.autoCheckEnabled.collectAsStateWithLifecycle()
     var crashText by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         crashText = withContext(Dispatchers.IO) {
@@ -841,7 +860,7 @@ private fun AboutSection() {
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("小店账本 0.8.0", style = MaterialTheme.typography.titleMedium)
+        Text("小店账本 v$currentVersion", style = MaterialTheme.typography.titleMedium)
         Text(
             "给县城个体户用的记账小工具：记一笔、看利润、算个大概的税、盯住压货和卖得快的货。",
             style = MaterialTheme.typography.bodyMedium,
@@ -857,6 +876,36 @@ private fun AboutSection() {
         )
         Text(
             "应用锁只是防止熟人随手翻看，不是系统级加密，也不等于数据加密。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Text(
+            "版本更新",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text("当前版本 v$currentVersion", style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(
+            onClick = { updateViewModel.manualCheck(currentVersion) },
+            enabled = !checking,
+        ) { Text(if (checking) "正在检查…" else "检查更新") }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "自动检查更新（打开 App 时提醒，更不更新你说了算）",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = autoCheck,
+                onCheckedChange = { updateViewModel.setAutoCheckEnabled(it) },
+            )
+        }
+        Text(
+            "检查更新只去 GitHub 读最新版本号，不上传任何账本数据；新包签名和当前版本一致时才能直接覆盖安装。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

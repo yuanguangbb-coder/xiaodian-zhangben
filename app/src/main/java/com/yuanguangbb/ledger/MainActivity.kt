@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                     LedgerNavHost()
                     // 市面 App 那种更新提醒：冷启动静默查一次，有新版才弹窗，
                     // 更不更新由用户决定（立即更新 / 稍后 / 忽略此版本），从不强制。
-                    val currentVersion = remember { appVersionName(app) }
+                    val currentVersion = remember { app.appVersionName() }
                     LaunchedEffect(Unit) { updateViewModel.autoCheck(currentVersion) }
                     UpdatePromptHost(updateViewModel)
                 } else {
