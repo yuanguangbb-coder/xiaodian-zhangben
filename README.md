@@ -69,7 +69,42 @@ python scripts/verify_migrations.py
 
 换机器/换密钥时：`keytool -genkeypair -v -keystore xiaodian.jks -alias xiaodian -keyalg RSA -keysize 2048 -validity 10000`，再照 `keystore.properties.example` 填一份。
 
+## 手机直接更新（不用电脑）
+
+代码合并进 `main` 后，GitHub Actions 会在云端自动打包，并把 APK 发布到仓库的
+[Releases](https://github.com/yuanguangbb-coder/xiaodian-zhangben/releases) 页面，全程不用电脑：
+
+1. 代码合并后，等 Actions 的 `android` 工作流跑完（几分钟，绿勾即完成）
+2. 手机浏览器打开上面的 Releases 页面，下载最新版的 APK 文件
+3. 点开下载好的 APK 安装（系统询问时，允许浏览器「安装未知应用」）
+
+**第一次装云端包要注意签名**：云端包的签名和你之前用电脑打的包不同，手机不让直接覆盖。
+第一次请按顺序来，账不会丢：
+
+1. 先在 App 内做一次备份（设置 → 备份与恢复，建议用加密备份并记住密码；备份文件在「下载/小店账本」，卸载不丢）
+2. 卸载旧版
+3. 安装从 Releases 下载的新包
+4. 打开 App，在备份与恢复里导入刚才的备份
+
+**配好签名密钥后，以后都是覆盖更新**：仓库管理员把原来的 `xiaodian.jks` 配成 GitHub Secrets 后，
+云端每次都用同一个签名打包，之后的版本下载点安装即可直接覆盖，数据保留，不用再卸载。
+
+管理员配置签名（只需做一次）：仓库页面 → **Settings → Secrets and variables → Actions → New repository secret**，
+依次新建 4 个：
+
+| Secret 名 | 填什么 |
+|---|---|
+| `KEYSTORE_BASE64` | `xiaodian.jks` 文件内容的 base64（电脑上执行 `base64 -w0 xiaodian.jks` 的输出） |
+| `KEYSTORE_PASSWORD` | keystore 密码（`keystore.properties` 里的 `storePassword`） |
+| `KEY_ALIAS` | 别名（`keystore.properties` 里的 `keyAlias`） |
+| `KEY_PASSWORD` | 密钥密码（`keystore.properties` 里的 `keyPassword`） |
+
+没配这 4 个 Secret 也能用：工作流会自动降级打 debug 包并照样发到 Releases，
+Release 说明里会注明是 debug 包、要走上面「先备份再卸载重装」的路线。
+**keystore 文件本身永远不要提交进仓库**（仓库是公开的），只以 Secret 形式存在于 GitHub 后台。
+
 ## 项目结构
+
 
 ```
 app/src/main/java/com/example/ledger/
@@ -88,7 +123,7 @@ app/src/main/java/com/example/ledger/
 
 - **单元测试** 68 个：Money、ProductAnalyzer、ProductInsight、CsvLedger、BackupCrypto、ReportMath、ReportDocument、TaxEstimator、ThresholdMonitor
 - **迁移校验**：`scripts/verify_migrations.py` 读 `app/schemas/*.json`（Room 导出），在 SQLite 里跑整条迁移链并比对列定义/索引，不需要手机
-- **CI**：`.github/workflows/android.yml` 跑单测 + 迁移校验 + 组包
+- **CI**：`.github/workflows/android.yml` 跑单测 + 迁移校验 + 组包；push 到 `main` 后另有 `release-apk` 任务云端打包并发布 APK 到 Releases（见上节）
 - **Lint**：`./gradlew :app:lintDebug`，当前只剩一条 `ObsoleteSdkInt` 提示
 - **崩溃记录**：未捕获异常写到 `files/crash/last-crash.txt`，设置页可看可清
 
