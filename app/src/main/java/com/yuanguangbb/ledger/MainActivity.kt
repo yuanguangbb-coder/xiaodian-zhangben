@@ -12,18 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yuanguangbb.ledger.navigation.LedgerNavHost
-import com.yuanguangbb.ledger.ui.AppViewModelProvider
 import com.yuanguangbb.ledger.ui.lock.LockScreen
 import com.yuanguangbb.ledger.ui.theme.LedgerTheme
-import com.yuanguangbb.ledger.ui.update.UpdatePromptHost
-import com.yuanguangbb.ledger.ui.update.UpdateViewModel
-import com.yuanguangbb.ledger.ui.update.appVersionName
 
 class MainActivity : ComponentActivity() {
 
@@ -54,16 +45,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (unlocked) {
-                    Box(Modifier.fillMaxSize()) {
-                        LedgerNavHost()
-                        // 市面 App 那种更新提醒：冷启动静默查一次，有新版才弹窗，
-                        // 更不更新由用户决定（立即更新 / 稍后 / 忽略此版本），从不强制。
-                        val updateViewModel: UpdateViewModel =
-                            viewModel(factory = AppViewModelProvider.Factory)
-                        val currentVersion = remember { appVersionName(app) }
-                        LaunchedEffect(Unit) { updateViewModel.autoCheck(currentVersion) }
-                        UpdatePromptHost(updateViewModel)
-                    }
+                    LedgerNavHost()
                 } else {
                     LockScreen(
                         verify = { pin -> app.settings.verifyPin(pin) },
