@@ -1,6 +1,10 @@
 package com.yuanguangbb.ledger.ui.report
 
+import android.content.ClipData
 import android.content.Intent
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import com.yuanguangbb.ledger.data.report.PdfReportExporter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +68,31 @@ fun ReportScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
             }
             Text("报表", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            // 导出 PDF 文件发给会计/家人，比文本更正式、能存档打印
+            TextButton(onClick = {
+                try {
+                    val document = viewModel.buildReportDocument(state)
+                    val file = PdfReportExporter(context).export(document)
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        context.packageName + ".fileprovider",
+                        file,
+                    )
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_SUBJECT, "小店账本 ${state.monthLabel}")
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        // ClipData 一起给，接收方才能真正读到这个 uri
+                        clipData = ClipData.newRawUri("小店账本 ${state.monthLabel}", uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    val chooser = Intent.createChooser(intent, "发 PDF 报表给会计或家人")
+                    chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    context.startActivity(chooser)
+                } catch (e: Exception) {
+                    Toast.makeText(context, "导出 PDF 失败，请稍后再试", Toast.LENGTH_SHORT).show()
+                }
+            }) { Text("导出 PDF") }
             // 发给会计/家人：微信、短信、邮件都行
             IconButton(onClick = {
                 val intent = Intent(Intent.ACTION_SEND).apply {

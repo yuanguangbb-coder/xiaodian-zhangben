@@ -3,7 +3,7 @@
 给县城个体户、小卖部、烟酒店用的记账小工具：记一笔、看利润、估个大概的税、盯住压货和卖得快的货、管赊账、看报表、发报表。
 Kotlin + Jetpack Compose + Room，单模块，MVVM，全离线，数据只存在手机上。
 
-当前版本：**0.8.0**（versionCode 11，数据库 v5）
+当前版本：**0.9.0**（versionCode 12，数据库 v5）
 
 | 首页 | 账单 | 深色模式 |
 |---|---|---|
@@ -16,7 +16,7 @@ Kotlin + Jetpack Compose + Room，单模块，MVVM，全离线，数据只存在
 - **账单**：按天分组（头部显示当天收支小计）、搜索（备注/分类/账户/商品，250ms 防抖）、筛选（本月/上月/分类/账户）、一次取 200 条 + 加载更多、一键删除全部、单据点开看大图
 - **回收站**：删除先进回收站，30 天内可恢复；超期自动清理
 - **首页**：本月利润、收入/支出、季度起征点提醒、本月税额估算（规则可配）、进货提醒卡（畅销/滞销各最多 3 条）、报表入口
-- **报表**：按月切换、收入/支出/利润、支出分类占比、收入来源、近 6 个月利润柱状图、**一键分享给会计/家人（文本）**
+- **报表**：按月切换、收入/支出/利润、支出分类占比、收入来源、近 6 个月利润柱状图、**一键分享给会计/家人（文本 + PDF 文件导出）**
 - **商品**：毛利排行、畅销/滞销标签、库存估算、压货金额、一键清空商品
 - **赊账**：客户、每笔赊账、收款/撤销收款、删除客户（连带记录）
   - 记赊账时同时记一笔收入（分类「销售收入」、账户「赊账」），即「赊出去就算卖了」；收款只冲欠款
@@ -86,7 +86,7 @@ app/src/main/java/com/example/ledger/
 
 ## 工程化
 
-- **单元测试** 57 个：Money、ProductAnalyzer、ProductInsight、CsvLedger、BackupCrypto、ReportMath、TaxEstimator、ThresholdMonitor
+- **单元测试** 68 个：Money、ProductAnalyzer、ProductInsight、CsvLedger、BackupCrypto、ReportMath、ReportDocument、TaxEstimator、ThresholdMonitor
 - **迁移校验**：`scripts/verify_migrations.py` 读 `app/schemas/*.json`（Room 导出），在 SQLite 里跑整条迁移链并比对列定义/索引，不需要手机
 - **CI**：`.github/workflows/android.yml` 跑单测 + 迁移校验 + 组包
 - **Lint**：`./gradlew :app:lintDebug`，当前只剩一条 `ObsoleteSdkInt` 提示
@@ -112,7 +112,7 @@ app/src/main/java/com/example/ledger/
 
 三件事分开做，别混在一起：
 
-1. **先做「发会计」**：报表页已有文本分享；下一步加导出 PDF/Excel（`Intent` 分享文件）。零后端、零风险。
+1. **先做「发会计」**：报表页已有文本分享，0.9.0 起已加 PDF 导出（系统 `PdfDocument` + `FileProvider` 分享文件）；下一步可加 Excel。零后端、零风险。
 2. **再做「多设备同步」**：加 `updatedAt`、`deletedAt`、`deviceId`、`rev` 四个字段，走「单写者 + 最后写入为准 + 冲突列出来让用户选」。后端首选一台上云函数 + Postgres（Supabase 最省事），只同步增量。
 3. **最后做「云备份」**：把现有 CSV/ZIP 上传到对象存储（按用户 token 分区），只做整本快照，不做实时同步，成本最低、风险最小。
 
