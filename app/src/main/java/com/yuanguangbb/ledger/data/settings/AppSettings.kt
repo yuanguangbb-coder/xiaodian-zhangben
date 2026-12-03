@@ -51,6 +51,32 @@ class AppSettings(context: Context) : LockGuard {
         _autoBackup.value = enabled
     }
 
+    // ---------- 版本更新提醒 ----------
+
+    private val _autoCheckUpdate = MutableStateFlow(prefs.getBoolean(KEY_AUTO_CHECK_UPDATE, true))
+    /** 冷启动时是否静默检查新版本（默认开，设置里可关） */
+    val autoCheckUpdate: StateFlow<Boolean> = _autoCheckUpdate.asStateFlow()
+
+    fun setAutoCheckUpdate(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATE, enabled).apply()
+        _autoCheckUpdate.value = enabled
+    }
+
+    /** 最近一次检查更新的时间（自动/手动都记） */
+    var lastUpdateCheckAtMillis: Long
+        get() = prefs.getLong(KEY_UPDATE_LAST_CHECK, 0L)
+        set(value) = prefs.edit().putLong(KEY_UPDATE_LAST_CHECK, value).apply()
+
+    /** 最近一次弹出更新提醒的时间：点「稍后」后 24 小时内不再自动弹 */
+    var lastUpdatePromptAtMillis: Long
+        get() = prefs.getLong(KEY_UPDATE_LAST_PROMPT, 0L)
+        set(value) = prefs.edit().putLong(KEY_UPDATE_LAST_PROMPT, value).apply()
+
+    /** 被用户「忽略此版本」的版本号：同一版本永不再自动弹，出更高版本才弹 */
+    var ignoredUpdateVersion: String?
+        get() = prefs.getString(KEY_UPDATE_IGNORED_VERSION, null)
+        set(value) = prefs.edit().putString(KEY_UPDATE_IGNORED_VERSION, value).apply()
+
     private fun loadTax(): TaxSettings = TaxSettings(
         thresholdCents = prefs.getLong(KEY_TAX_THRESHOLD, 0L),
         rateBasisPoints = prefs.getInt(KEY_TAX_RATE, 100),
@@ -169,5 +195,9 @@ class AppSettings(context: Context) : LockGuard {
         const val KEY_LOCK_COOLDOWN = "lock_cooldown_until"
         const val KEY_BACKUP_SALT = "backup_salt"
         const val KEY_BACKUP_KEY = "backup_key"
+        const val KEY_AUTO_CHECK_UPDATE = "update_auto_check"
+        const val KEY_UPDATE_LAST_CHECK = "update_last_check_at"
+        const val KEY_UPDATE_LAST_PROMPT = "update_last_prompt_at"
+        const val KEY_UPDATE_IGNORED_VERSION = "update_ignored_version"
     }
 }

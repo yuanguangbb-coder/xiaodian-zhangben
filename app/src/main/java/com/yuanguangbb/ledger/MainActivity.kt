@@ -12,9 +12,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.ViewModelProvider
 import com.yuanguangbb.ledger.navigation.LedgerNavHost
+import com.yuanguangbb.ledger.ui.AppViewModelProvider
 import com.yuanguangbb.ledger.ui.lock.LockScreen
 import com.yuanguangbb.ledger.ui.theme.LedgerTheme
+import com.yuanguangbb.ledger.ui.update.UpdatePromptHost
+import com.yuanguangbb.ledger.ui.update.UpdateViewModel
+import com.yuanguangbb.ledger.ui.update.appVersionName
 
 class MainActivity : ComponentActivity() {
 
@@ -25,6 +31,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as LedgerApplication
+        // 更新提醒的 ViewModel 在 Activity 层创建一份，冷启动检查和弹窗都用它
+        val updateViewModel = ViewModelProvider(this, AppViewModelProvider.Factory)[UpdateViewModel::class.java]
         setContent {
             LedgerTheme {
                 val pinSet = remember { app.settings.isPinSet }
@@ -46,6 +54,11 @@ class MainActivity : ComponentActivity() {
 
                 if (unlocked) {
                     LedgerNavHost()
+                    // 市面 App 那种更新提醒：冷启动静默查一次，有新版才弹窗，
+                    // 更不更新由用户决定（立即更新 / 稍后 / 忽略此版本），从不强制。
+                    val currentVersion = remember { app.appVersionName() }
+                    LaunchedEffect(Unit) { updateViewModel.autoCheck(currentVersion) }
+                    UpdatePromptHost(updateViewModel)
                 } else {
                     LockScreen(
                         verify = { pin -> app.settings.verifyPin(pin) },
