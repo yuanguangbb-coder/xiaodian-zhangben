@@ -6,6 +6,7 @@ import com.yuanguangbb.ledger.data.repository.LedgerRepository
 import com.yuanguangbb.ledger.domain.monthRange
 import com.yuanguangbb.ledger.domain.report.CategoryTotal
 import com.yuanguangbb.ledger.domain.report.MonthPoint
+import com.yuanguangbb.ledger.domain.report.ReportDocument
 import com.yuanguangbb.ledger.domain.report.ReportMath
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,19 @@ class ReportViewModel(private val repository: LedgerRepository) : ViewModel() {
     fun nextMonth() {
         if (offset.value > 0) offset.value -= 1
     }
+
+    /**
+     * 把当前报表状态组装成与 Android 无关的 PDF 文档模型。
+     * 真正的绘图/写文件由 data 层的 PdfReportExporter 在界面触发分享时完成。
+     */
+    fun buildReportDocument(ui: ReportUi = state.value): ReportDocument = ReportDocument(
+        monthLabel = ui.monthLabel,
+        incomeCents = ui.incomeCents,
+        expenseCents = ui.expenseCents,
+        incomeSlices = ui.incomeSlices,
+        expenseSlices = ui.expenseSlices,
+        trend = ui.trend,
+    )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<ReportUi> = offset.flatMapLatest { off ->
