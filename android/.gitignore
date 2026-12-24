@@ -1,4 +1,0 @@
-/build/
-rust-core/target/
-*.apk
-*.keystore
