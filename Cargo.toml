@@ -1,8 +1,0 @@
-[package]
-name = "xiaodian-zhangben"
-version = "1.0.0"
-edition = "2021"
-description = "小店账本：给县城个体户、小卖部、烟酒店用的离线记账工具（Rust 版）"
-license = "MIT"
-
-[dependencies]
