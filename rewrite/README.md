@@ -1,7 +1,7 @@
-# 小店账本 · 核心逻辑三语言重写
+# 小店账本 · 核心逻辑四语言重写
 
-把小店账本 App 的核心记账逻辑，用 Rust / Python / C++ 各重写了一遍，
-同一套功能、同一组测试数据、三版输出一致。
+把小店账本 App 的核心记账逻辑，用 Rust / Python / C++ / Java 各重写了一遍，
+同一套功能、同一组测试数据、四版输出一致。
 
 ## 功能范围
 
@@ -24,9 +24,12 @@ g++ -std=c++17 -O2 cpp/ledger.cpp -o ledger && ./ledger
 
 # Rust
 rustc -O rust/ledger.rs -o ledger && ./ledger
+
+# Java
+cd java && javac Ledger.java && java Ledger
 ```
 
-## 测试数据输出（三版一致）
+## 测试数据输出（四版一致）
 
 ```
 当前余额: -3963.50 元
