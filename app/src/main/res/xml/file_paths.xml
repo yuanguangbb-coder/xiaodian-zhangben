@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 报表 PDF 导出到 cacheDir/reports/，通过 FileProvider 分享给会计/家人 -->
+    <cache-path name="reports" path="reports/" />
+</paths>
