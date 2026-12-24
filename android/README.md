@@ -5,8 +5,13 @@
 
 - 包名：`com.yuanguangbb.ledger.rust`（与旧安卓版不同包名，可共存安装）
 - 架构：arm64-v8a，最低 Android 7.0（API 24）
-- 功能：记一笔（收入/支出、分类、金额、备注）、当前余额、
-  本月汇总与分类统计、账单列表、按编号删除进回收站
+- 功能（v1.1.0，对齐原 Kotlin 版主要项）：底部五导航（首页/账单/商品/赊账/设置）、
+  首页本月利润+收入/支出+季度起征点+税额估算、记一笔（分类/账户/日期/商品/数量/备注）、
+  点账单改账、账单按天分组+搜索+筛选、回收站（恢复/彻底删/30天清理）、
+  报表（按月切换/分类占比/近6个月利润柱状图/分享文本）、商品聚合（畅销滞销/压货估算）、
+  赊账（记赊账同时记收入/收款/删客户连带）、设置（分类/账户管理、税务规则、CSV 导入导出）
+- 未补：应用锁、单据照片、加密备份、PDF 导出、检查更新
+- 数据：ledger.tsv（v2 十二字段，兼容旧七字段自动迁移）+ debts.tsv + settings.tsv
 
 ## 结构
 
@@ -14,8 +19,7 @@
 android/
 ├── rust-core/                 # Rust 核心（与电脑版 src/main.rs 同一套逻辑）
 │   ├── Cargo.toml             # crate-type = staticlib
-│   └── src/lib.rs             # C ABI 导出：ledger_add / ledger_balance_fen /
-│                              #   ledger_list / ledger_summary / ledger_set_deleted
+│   └── src/lib.rs             # C ABI 通用接口 ledger_call(path, op, arg)
 ├── app/src/main/
 │   ├── AndroidManifest.xml
 │   ├── cpp/jni_bridge.c       # JNI 桥：Java native 方法 -> Rust C ABI

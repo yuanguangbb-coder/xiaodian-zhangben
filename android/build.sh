@@ -74,7 +74,7 @@ echo "== 5/6 打包 APK =="
     -I "$ANDROID_JAR" \
     --manifest app/src/main/AndroidManifest.xml \
     --min-sdk-version "$API" --target-sdk-version 34 \
-    --version-code 1 --version-name 1.0.0 \
+    --version-code 2 --version-name 1.1.0 \
     -o "$BUILD/unsigned.apk"
 ( cd "$BUILD/apk-staging" && zip -qr "$BUILD/unsigned.apk" classes.dex lib )
 "$BUILD_TOOLS/zipalign" -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
